@@ -1,0 +1,98 @@
+#!/bin/sh
+#################################################
+#  Get Last Heard Network from DMRGateway       #
+#  VE3RD                        2025-01-14      #
+#  POSIX sh version for Alpine / busybox        #
+#################################################
+
+LHFILE=/home/pi-star/lastheard.txt
+LOGDIR=/var/log/pi-star
+MMDVM_CONF=/etc/mmdvmhost            # file or folder
+GW_CONF=/etc/dmrgateway              # file or folder
+HOSTS=/usr/local/etc/DMR_Hosts.txt
+
+# use sudo only when it is needed and installed
+SUDO=
+if [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
+    SUDO=sudo
+fi
+
+# get_ini FILE SECTION KEY  -> prints the value
+get_ini() {
+    [ -n "$1" ] || return 0
+    $SUDO cat "$1" 2>/dev/null | awk -v sec="[$2]" -v key="$3" '
+        { sub(/\r$/, "") }
+        $0 == sec { ins = 1; next }
+        /^\[/ { ins = 0 }
+        ins {
+            k = $0; sub(/[ \t]*=.*/, "", k)
+            if (k == key) {
+                v = $0; sub(/^[^=]*=[ \t]*/, "", v)
+                print v; exit
+            }
+        }'
+}
+
+# find_conf PATH REGEX -> the file itself, or the first file in the folder with a matching section
+find_conf() {
+    if [ -f "$1" ]; then
+        echo "$1"
+    elif [ -d "$1" ]; then
+        $SUDO grep -l "$2" "$1"/* 2>/dev/null | head -n 1
+    fi
+}
+
+# Last transmission line: lastheard.txt first, then an MMDVM log if one exists
+line=
+if [ -s "$LHFILE" ]; then
+    line=$(grep transmission "$LHFILE" | tail -n 1)
+fi
+if [ -z "$line" ]; then
+    f2=$(ls -1 $LOGDIR/MMDVM* 2>/dev/null | tail -n 1)
+    [ -n "$f2" ] && line=$($SUDO cat "$f2" | grep transmission | tail -n 1)
+fi
+
+if [ -z "$line" ]; then
+    echo "NA|NA|NA"
+    exit 0
+fi
+
+nMode=$(echo "$line" | cut -d " " -f 4 | cut -d "," -f 1)
+
+case "$nMode" in
+    D-Star|DMR|P25|YSF|NXDN|M17) ;;
+    *) echo "NA|NA|NA"; exit 0 ;;
+esac
+
+result="Starting"
+
+if [ "$nMode" = "DMR" ]; then
+    mconf=$(find_conf "$MMDVM_CONF" '^\[DMR Network\]')
+    Addr=$(get_ini "$mconf" "DMR Network" Address)
+
+    if [ "$Addr" = "127.0.0.1" ]; then
+        # going through DMRGateway
+        GW="ON"
+        f1=$(ls -1 $LOGDIR/DMRGateway* 2>/dev/null | tail -n 1)
+        if [ -n "$f1" ]; then
+            NetType=$($SUDO tail -n 1 "$f1" | cut -d " " -f 4)
+            NetNum=$($SUDO tail -n 1 "$f1" | cut -d " " -f 6 | tr -d ' ')
+            gconf=$(find_conf "$GW_CONF" '^\[DMR Network [0-9]')
+            NName=$(get_ini "$gconf" "DMR Network $NetNum" Name)
+            NName=$(echo "$NName" | cut -d "_" -f 1 | tr '[:lower:]' '[:upper:]')
+            result="DMR $NName GW:$NetNum"
+        else
+            result="DMR NA GW:NA"
+        fi
+    else
+        # direct to a master
+        GW="OFF"
+        ms=$(awk -v a="$Addr" '
+            { i = index($0, a) }
+            a != "" && i > 0 && index(substr($0, 1, i), "#") == 0 { l = $1 }
+            END { print l }' "$HOSTS" 2>/dev/null)
+        result="DMR $ms NA"
+    fi
+fi
+
+echo "$result"
