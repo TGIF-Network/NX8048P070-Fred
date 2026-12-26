@@ -1,25 +1,39 @@
-# NX4832K035
+# NX8048P070: TGIF Nextion screen, 7 inch
 
-SPECIAL NOTE: After installing the latest 3.5” screen image you will need to re-type in any Password and Port information you may have stored in your six Profiles on the Profile screen.  The password field was lengthened by one character to accommodate the TGIF Prime password and this reduced the length of the port field by one character.
-END SPECIAL NOTE.
+The TGIF hotspot screen for the 7" Nextion **NX8048P070** (800 x 480).
+It is the 3.5" screen (TGIF-Network/NX4832K035-PS45) made larger: the same
+pages, buttons and scripts, scaled to the 7" display. Each release here
+matches the 3.5" release of the same date.
 
-If you have an older 3.5” hotspot that is working normally, and you have not kept up with the frequent screen updates you can use this manual procedure to get caught up. If you have tried to update to the latest screen using the normal Git, Copy & Flash procedure on the Flash screen and the attempt was unsuccessful then you can run the following commands using SSH on the Pi to update to the latest screen image:
+Works on Pi-Star 4 and Pi-Star 5.
 
-rpi-rw
+## What is in it
 
+- `NX8048P070.tft`: the screen file
+- the TGIFSpot scripts the screen uses, the same as in the 3.5" package
 
-sudo rm -f /usr/local/etc/NX4832K035.tft
+## Update from the screen
 
-sudo rm -r -f /home/pi-star/Nextion_Temp
+1. On the Nextion Params page press **Update Scripts Dir** and wait two minutes.
+2. On the Flash page press **GIT Copy EA7KDO Upgrade**.
+3. Wait for the green **OK to Flash** button. The bottom line shows the
+   release (Repo Tag).
+4. Press **OK to Flash**. Do not unplug the hotspot while the screen loads.
 
-sudo git clone --depth 1 https://github.com/EA7KDO/NX4832K035 /home/pi-star/Nextion_Temp
-(Note: There is a single space after NX4832K035 in the command line.)
+On Pi-Star 4 without the new screen loader, the first load can take about
+20 minutes. Later loads are much faster.
 
-sudo chmod +x /home/pi-star/Nextion_Temp/cpyfiles.sh
+## Install from the command line (ssh)
 
-sudo /home/pi-star/Nextion_Temp/cpyfiles.sh        
+Log in to the hotspot and type this one line:
 
-sudo cp /home/pi-star/Nextion_Temp/NX4832K035.tft /usr/local/etc/NX4832K035.tft
-(Note: There is a single space after NX4832K035.tft in the command line.)
+    cd /tmp && wget -q https://raw.githubusercontent.com/TGIF-Network/Scripts/main/tgif-install.sh && sudo sh tgif-install.sh NX8048P070
 
-After completing these steps successfully, you can use the Flash button on the Flash screen to flash the new tft to the screen. After the screen completes flashing 100% and displays the Splash screen you can reboot and do a normal Git, (wait two minutes) Copy (wait one minute) & Flash procedure and be back up to date with the latest tft and all required scripts and files.
+Then answer the questions. It brings the Scripts folder up to date, installs
+this package into /home/pi-star/TGIFSpot, and loads the screen. Your profiles
+and colours are kept.
+
+## Releases
+
+Releases are tagged by date, like `2026-12-26-A`. An Upgrade installs the
+newest tag.

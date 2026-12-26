@@ -1,3 +1,5 @@
 # User files with passwords: they stay on the hotspot, never on GitHub
 profiles/
 pspass
+# Each hotspot's own repo tag (written by gitcopy.sh / PreparePost.sh)
+tag.txt
