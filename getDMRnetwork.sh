@@ -14,7 +14,10 @@ set -o errexit
 if [ -n "$(ls -A /var/log/pi-star/MM* 2>/dev/null)" ]; then   
   f2=$(ls -1 /var/log/pi-star/MMDVM* | tail -n 1)
   #echo "$f2"
-  line=$(sudo cat "$f2" | grep transmission | tail -n 1)
+ # line=$(sudo cat "$f2" | grep transmission | tail -n 1)
+
+   line=$(sudo cat "$f2" | grep -E 'transmission|watchdog has expired' | tail -n 1) 
+
   #echo "$line"
   nMode=$(echo "$line" | cut -d " " -f 4 | cut -d "," -f 1)
 #  echo "$nMode"
